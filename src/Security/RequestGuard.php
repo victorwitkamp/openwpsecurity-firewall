@@ -8,9 +8,10 @@ use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
 use VictorWitkamp\OpenWPSecurity\Core\Database\WordPressTableReference;
 use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
 use VictorWitkamp\OpenWPSecurity\Core\Http\Response\RequestDenialResponder;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\EventLogger;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\FrontendPageVisitLogger;
+use VictorWitkamp\OpenWPSecurity\Core\Location\GeoIpLookup;
+use VictorWitkamp\OpenWPSecurity\Firewall\Logging\RequestLog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Logging\RequestLogRepository;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingEnforcer;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -21,22 +22,22 @@ final class RequestGuard {
 	private const LOGINPROTECTION_BAN_TABLE = 'openwpsecurity_loginprotection_permanent_bans';
 
 	private Settings $settings;
-	private PermanentBanStore $ban_store;
-	private EventLogger $event_logger;
+	private PermanentBanRepository $ban_repository;
+	private RequestLogRepository $request_logs;
+	private GeoIpLookup $geo_ip_lookup;
 	private RequestHandlingEnforcer $request_handling_enforcer;
 	private RequestDenialResponder $denial_responder;
 	private RequestContext $request_context;
-	private FrontendPageVisitLogger $frontend_page_visit_logger;
 	private bool $request_logged = false;
 
-	public function __construct( Settings $settings, PermanentBanStore $ban_store, EventLogger $event_logger, RequestHandlingEnforcer $request_handling_enforcer, RequestDenialResponder $denial_responder, RequestContext $request_context, FrontendPageVisitLogger $frontend_page_visit_logger ) {
-		$this->settings                   = $settings;
-		$this->ban_store                  = $ban_store;
-		$this->event_logger               = $event_logger;
-		$this->request_handling_enforcer  = $request_handling_enforcer;
-		$this->denial_responder           = $denial_responder;
-		$this->request_context            = $request_context;
-		$this->frontend_page_visit_logger = $frontend_page_visit_logger;
+	public function __construct( Settings $settings, PermanentBanRepository $ban_repository, RequestLogRepository $request_logs, GeoIpLookup $geo_ip_lookup, RequestHandlingEnforcer $request_handling_enforcer, RequestDenialResponder $denial_responder, RequestContext $request_context ) {
+		$this->settings                  = $settings;
+		$this->ban_repository            = $ban_repository;
+		$this->request_logs              = $request_logs;
+		$this->geo_ip_lookup             = $geo_ip_lookup;
+		$this->request_handling_enforcer = $request_handling_enforcer;
+		$this->denial_responder          = $denial_responder;
+		$this->request_context           = $request_context;
 	}
 
 	public function register_hooks(): void {
@@ -61,18 +62,7 @@ final class RequestGuard {
 		$request_method       = $this->request_context->current_method();
 		$this->request_logged = true;
 
-		$this->event_logger->log(
-			'request_hit',
-			$ip,
-			'',
-			array(
-				'details' => array(
-					'method'           => $request_method,
-					'request_type'     => $request_type,
-					'is_frontend_html' => $is_frontend_html ? '1' : '0',
-				),
-			)
-		);
+		$this->insert_request_log( 'request_hit', $request_type, $request_method, $ip, $is_frontend_html );
 	}
 
 	public function block_banned_request(): void {
@@ -113,7 +103,7 @@ final class RequestGuard {
 		}
 
 		$ip = $this->get_ip();
-		$this->frontend_page_visit_logger->record( $ip );
+		$this->insert_request_log( 'page_visit', 'frontend_page', $this->request_context->current_method(), $ip, true );
 	}
 
 	private function get_ip(): string {
@@ -121,7 +111,7 @@ final class RequestGuard {
 	}
 
 	private function get_enforced_ban_for_ip( string $ip ): array {
-		$ban = $this->ban_store->get_ban_for_ip( $ip );
+		$ban = $this->ban_repository->get_ban_for_ip( $ip );
 
 		if ( array() !== $ban ) {
 			$ban['enforced_source'] = 'firewall';
@@ -190,5 +180,10 @@ final class RequestGuard {
 		}
 
 		return 'This IP address has been permanently banned by OpenWPSecurity - Firewall.';
+	}
+
+	private function insert_request_log( string $activity_type, string $request_type, string $method, string $ip, bool $is_frontend_html ): void {
+		$geo = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->request_logs->insert( new RequestLog( $activity_type, $request_type, $method, $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), $is_frontend_html, $this->request_context->current_url(), $this->request_context->current_user_agent() ) );
 	}
 }

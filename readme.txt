@@ -5,7 +5,7 @@ Tags: security, firewall, rate limiting, captcha, logging
 Requires at least: 6.5
 Tested up to: 6.9.4
 Requires PHP: 8.2
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -82,7 +82,20 @@ Remote GeoIP lookup is never used for private, loopback, or reserved IP addresse
 5. Settings page with trusted IP headers, whitelisting, captcha, and retention options.
 6. Permanent bans management with the option to remove individual bans.
 
+== Upgrade Notice ==
+
+= 0.5.0 =
+This release requires openwpsecurity/core 0.6.0 and removes the old generic firewall logging hooks. Update core first, then update Firewall.
+
 == Changelog ==
+
+= 0.5.0 =
+* Updated for openwpsecurity/core 0.6.0.
+* Reorganized admin UI classes under View namespaces.
+* Removed the generic event logger layer; request logs and security incidents are now constructed directly and inserted through their repositories.
+* Merged request-log and security-incident lookup queries into their repositories.
+* Replaced the generic firewall logging hooks with entity-specific post-insert actions: `openwpsecurity_firewall_request_logged` and `openwpsecurity_firewall_incident_logged`.
+* Renamed request-handling and temporary-ban counter internals for clearer entity/repository boundaries.
 
 = 0.4.0 =
 * Updated to openwpsecurity/core 0.5.0.

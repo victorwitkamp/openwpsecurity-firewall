@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e5e1c8149da0508a311944c73d8777ce",
+    "content-hash": "6399d36fed214f020a31e33e56bbf207",
     "packages": [
         {
             "name": "laminas/laminas-diactoros",
@@ -224,16 +224,16 @@
         },
         {
             "name": "openwpsecurity/core",
-            "version": "v0.5.0",
+            "version": "v0.6.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/victorwitkamp/openwpsecurity-core.git",
-                "reference": "887106022cf587c3b0346d3bba87d21dd8e42e43"
+                "reference": "59ad2a86d8a10c4abe4e77c6b03e4ae786a6cf79"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/victorwitkamp/openwpsecurity-core/zipball/887106022cf587c3b0346d3bba87d21dd8e42e43",
-                "reference": "887106022cf587c3b0346d3bba87d21dd8e42e43",
+                "url": "https://api.github.com/repos/victorwitkamp/openwpsecurity-core/zipball/59ad2a86d8a10c4abe4e77c6b03e4ae786a6cf79",
+                "reference": "59ad2a86d8a10c4abe4e77c6b03e4ae786a6cf79",
                 "shasum": ""
             },
             "require": {
@@ -277,7 +277,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-06-12T18:20:45+00:00"
+            "time": "2026-07-11T23:04:56+00:00"
         },
         {
             "name": "php-di/invoker",

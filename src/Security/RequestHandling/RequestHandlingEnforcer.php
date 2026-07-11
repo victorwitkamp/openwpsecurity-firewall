@@ -6,28 +6,35 @@ namespace VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling;
 
 use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
 use VictorWitkamp\OpenWPSecurity\Core\Http\Response\RequestDenialResponder;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\EventLogger;
+use VictorWitkamp\OpenWPSecurity\Core\Location\GeoIpLookup;
+use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanCreator;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Captcha\CaptchaGuard;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncident;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncidentRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 final class RequestHandlingEnforcer {
-	private EventLogger $event_logger;
+	private Settings $settings;
+	private GeoIpLookup $geo_ip_lookup;
+	private SecurityIncidentRepository $security_incidents;
 	private RequestDenialResponder $denial_responder;
 	private RequestHandlingResolver $request_handling_resolver;
 	private RequestRateLimitStore $request_rate_limit_store;
 	private TemporaryBanRepository $temporary_ban_repository;
 	private RequestContext $request_context;
-	private RequestHandlingCatalog $request_handling_catalog;
+	private EndpointCatalog $request_handling_catalog;
 	private CaptchaGuard $captcha_guard;
 	private TemporaryBanCreator $temporary_ban_creator;
 
-	public function __construct( EventLogger $event_logger, RequestDenialResponder $denial_responder, RequestHandlingResolver $request_handling_resolver, RequestRateLimitStore $request_rate_limit_store, TemporaryBanRepository $temporary_ban_repository, RequestContext $request_context, RequestHandlingCatalog $request_handling_catalog, CaptchaGuard $captcha_guard, TemporaryBanCreator $temporary_ban_creator ) {
-		$this->event_logger              = $event_logger;
+	public function __construct( Settings $settings, GeoIpLookup $geo_ip_lookup, SecurityIncidentRepository $security_incidents, RequestDenialResponder $denial_responder, RequestHandlingResolver $request_handling_resolver, RequestRateLimitStore $request_rate_limit_store, TemporaryBanRepository $temporary_ban_repository, RequestContext $request_context, EndpointCatalog $request_handling_catalog, CaptchaGuard $captcha_guard, TemporaryBanCreator $temporary_ban_creator ) {
+		$this->settings                  = $settings;
+		$this->geo_ip_lookup             = $geo_ip_lookup;
+		$this->security_incidents        = $security_incidents;
 		$this->denial_responder          = $denial_responder;
 		$this->request_handling_resolver = $request_handling_resolver;
 		$this->request_rate_limit_store  = $request_rate_limit_store;
@@ -77,7 +84,7 @@ final class RequestHandlingEnforcer {
 			return;
 		}
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_rate_limited',
 			$ip,
 			'',
@@ -138,7 +145,7 @@ final class RequestHandlingEnforcer {
 			return;
 		}
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_rate_limited',
 			$ip,
 			'',
@@ -182,7 +189,7 @@ final class RequestHandlingEnforcer {
 		$active_block_denial_count                 = (int) ( $active_temporary_block['denial_count'] ?? 0 );
 		$active_block_denials_before_permanent_ban = $this->request_handling_resolver->active_block_denials_before_permanent_ban( $trigger_request_type );
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_temporarily_blocked',
 			$ip,
 			'',
@@ -219,5 +226,10 @@ final class RequestHandlingEnforcer {
 			'Access temporarily blocked',
 			'This IP address is currently under a request-handling temporary block across all request types.'
 		);
+	}
+	private function record_incident( string $incident_type, string $ip, string $username = '', array $extra = array() ): void {
+		$details = isset( $extra['details'] ) && is_array( $extra['details'] ) ? $extra['details'] : array();
+		$geo     = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->security_incidents->insert( new SecurityIncident( $incident_type, $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), (string) ( $details['request_type'] ?? '' ), (string) ( $details['method'] ?? $this->request_context->current_method() ), isset( $extra['lockout_expires_at'] ) ? (string) $extra['lockout_expires_at'] : null, SecurityIncident::build_summary( $incident_type, $details ), $this->request_context->current_url(), $this->request_context->current_user_agent(), $details ? (string) wp_json_encode( $details ) : '' ) );
 	}
 }

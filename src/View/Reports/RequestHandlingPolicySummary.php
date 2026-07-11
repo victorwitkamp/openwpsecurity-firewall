@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Reporting;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Reports;
 
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class RequestHandlingActionDescriber {
-	private RequestHandlingCatalog $request_handling_catalog;
+final class RequestHandlingPolicySummary {
+	private EndpointCatalog $request_handling_catalog;
 
-	public function __construct( RequestHandlingCatalog $request_handling_catalog ) {
+	public function __construct( EndpointCatalog $request_handling_catalog ) {
 		$this->request_handling_catalog = $request_handling_catalog;
 	}
 

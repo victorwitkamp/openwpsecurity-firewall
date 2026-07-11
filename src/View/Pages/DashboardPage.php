@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation\AdminMenu;
 use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\Reports\DashboardReport;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Reports\DashboardReport;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanRepository;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -20,16 +20,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class DashboardPage extends AbstractAdminPage {
 	private DashboardReport $dashboard_report;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 	private Settings $settings;
-	private RequestHandlingCatalog $request_handling_catalog;
+	private EndpointCatalog $request_handling_catalog;
 	private TemporaryBanRepository $temporary_ban_repository;
 
-	public function __construct( Settings $settings, DashboardReport $dashboard_report, PermanentBanStore $ban_store, RequestHandlingCatalog $request_handling_catalog, TemporaryBanRepository $temporary_ban_repository, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( Settings $settings, DashboardReport $dashboard_report, PermanentBanRepository $ban_repository, EndpointCatalog $request_handling_catalog, TemporaryBanRepository $temporary_ban_repository, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->settings                 = $settings;
 		$this->dashboard_report         = $dashboard_report;
-		$this->ban_store                = $ban_store;
+		$this->ban_repository           = $ban_repository;
 		$this->request_handling_catalog = $request_handling_catalog;
 		$this->temporary_ban_repository = $temporary_ban_repository;
 	}
@@ -63,7 +63,7 @@ final class DashboardPage extends AbstractAdminPage {
 
 		return array(
 			'summary'        => $this->dashboard_report->summary( $period_seconds ),
-			'permanent_bans' => $this->ban_store->count_bans(),
+			'permanent_bans' => $this->ban_repository->count_bans(),
 			'temporary_bans' => $this->temporary_ban_repository->count_active_temporary_bans(),
 			'settings'       => $this->settings->get(),
 		);

@@ -2,18 +2,18 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\CountryDistributionPanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\FilterFormRenderer;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\RecordTablePanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation\AdminMenu;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Reporting\SecurityIncidentDetailsFormatter;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Requests\SecurityIncidentFilterInput;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\Reports\SecurityIncidentReport;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\CountryDistributionPanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\FilterFormRenderer;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\RecordTablePanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Reports\SecurityIncidentDetails;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Filters\SecurityIncidentFilter;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Reports\SecurityIncidentReport;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -23,13 +23,13 @@ final class SecurityIncidentsPage extends AbstractAdminPage {
 	private const PER_PAGE = 25;
 
 	private SecurityIncidentReport $security_incident_report;
-	private SecurityIncidentFilterInput $security_incident_filter_input;
+	private SecurityIncidentFilter $security_incident_filter_input;
 	private CountryDistributionPanel $country_distribution_panel;
 	private FilterFormRenderer $filter_form_renderer;
 	private RecordTablePanel $record_table_panel;
-	private SecurityIncidentDetailsFormatter $security_incident_details_formatter;
+	private SecurityIncidentDetails $security_incident_details_formatter;
 
-	public function __construct( SecurityIncidentReport $security_incident_report, SecurityIncidentFilterInput $security_incident_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, SecurityIncidentDetailsFormatter $security_incident_details_formatter, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( SecurityIncidentReport $security_incident_report, SecurityIncidentFilter $security_incident_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, SecurityIncidentDetails $security_incident_details_formatter, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->security_incident_report            = $security_incident_report;
 		$this->security_incident_filter_input      = $security_incident_filter_input;

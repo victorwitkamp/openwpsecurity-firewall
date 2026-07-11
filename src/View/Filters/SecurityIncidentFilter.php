@@ -2,20 +2,20 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Requests;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Filters;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SecurityIncidentFilterInput {
-	private RequestHandlingCatalog $request_handling_catalog;
+final class SecurityIncidentFilter {
+	private EndpointCatalog $request_handling_catalog;
 	private EventReportFormatter $event_report_formatter;
 
-	public function __construct( RequestHandlingCatalog $request_handling_catalog, EventReportFormatter $event_report_formatter ) {
+	public function __construct( EndpointCatalog $request_handling_catalog, EventReportFormatter $event_report_formatter ) {
 		$this->request_handling_catalog = $request_handling_catalog;
 		$this->event_report_formatter   = $event_report_formatter;
 	}

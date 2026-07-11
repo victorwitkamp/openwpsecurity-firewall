@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Requests;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Filters;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
 use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class RequestLogFilterInput {
+final class RequestLogFilter {
 	private RequestContext $request_context;
 	private EventReportFormatter $event_report_formatter;
 

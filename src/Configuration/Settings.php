@@ -6,7 +6,7 @@ namespace VictorWitkamp\OpenWPSecurity\Firewall\Configuration;
 
 use VictorWitkamp\OpenWPSecurity\Core\Configuration\OptionBackedSettingsStore;
 use VictorWitkamp\OpenWPSecurity\Core\Configuration\SettingsInputSanitizer;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -16,9 +16,9 @@ final class Settings extends OptionBackedSettingsStore {
 	private const OPTION_NAME = 'openwpsecurity_firewall_settings';
 
 	private SettingsInputSanitizer $input_sanitizer;
-	private RequestHandlingCatalog $request_handling_catalog;
+	private EndpointCatalog $request_handling_catalog;
 
-	public function __construct( SettingsInputSanitizer $input_sanitizer, RequestHandlingCatalog $request_handling_catalog ) {
+	public function __construct( SettingsInputSanitizer $input_sanitizer, EndpointCatalog $request_handling_catalog ) {
 		$this->input_sanitizer          = $input_sanitizer;
 		$this->request_handling_catalog = $request_handling_catalog;
 	}

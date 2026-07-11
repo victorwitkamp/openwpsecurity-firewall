@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban;
 
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\EventLogger;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
+use VictorWitkamp\OpenWPSecurity\Core\Location\GeoIpLookup;
+use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBan;
+use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncident;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncidentRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingResolver;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,18 +17,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class TemporaryBanCreator {
-	private EventLogger $event_logger;
+	private Settings $settings;
+	private GeoIpLookup $geo_ip_lookup;
+	private RequestContext $request_context;
+	private SecurityIncidentRepository $security_incidents;
 	private TemporaryBanRepository $temporary_ban_repository;
-	private TemporaryBanCounterStore $temporary_ban_counter_store;
+	private TemporaryBanCounterRepository $temporary_ban_counter_store;
 	private RequestHandlingResolver $request_handling_resolver;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 
-	public function __construct( EventLogger $event_logger, TemporaryBanRepository $temporary_ban_repository, TemporaryBanCounterStore $temporary_ban_counter_store, RequestHandlingResolver $request_handling_resolver, PermanentBanStore $ban_store ) {
-		$this->event_logger                = $event_logger;
+	public function __construct( Settings $settings, GeoIpLookup $geo_ip_lookup, RequestContext $request_context, SecurityIncidentRepository $security_incidents, TemporaryBanRepository $temporary_ban_repository, TemporaryBanCounterRepository $temporary_ban_counter_store, RequestHandlingResolver $request_handling_resolver, PermanentBanRepository $ban_repository ) {
+		$this->settings                    = $settings;
+		$this->geo_ip_lookup               = $geo_ip_lookup;
+		$this->request_context             = $request_context;
+		$this->security_incidents          = $security_incidents;
 		$this->temporary_ban_repository    = $temporary_ban_repository;
 		$this->temporary_ban_counter_store = $temporary_ban_counter_store;
 		$this->request_handling_resolver   = $request_handling_resolver;
-		$this->ban_store                   = $ban_store;
+		$this->ban_repository              = $ban_repository;
 	}
 
 	public function create_from_rate_limit( string $ip, string $request_type, int $hit_count, int $rate_limit_threshold, int $rate_limit_window_seconds ): array {
@@ -44,7 +54,7 @@ final class TemporaryBanCreator {
 			)
 		);
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_temporary_block_created',
 			$ip,
 			'',
@@ -88,7 +98,7 @@ final class TemporaryBanCreator {
 			)
 		);
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_temporary_block_created',
 			$ip,
 			'',
@@ -132,7 +142,7 @@ final class TemporaryBanCreator {
 			)
 		);
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_temporary_block_created',
 			$ip,
 			'',
@@ -168,11 +178,11 @@ final class TemporaryBanCreator {
 			return false;
 		}
 
-		if ( $this->ban_store->is_banned( $ip ) ) {
+		if ( $this->ban_repository->is_banned( $ip ) ) {
 			return false;
 		}
 
-		$this->ban_store->create_ban(
+		$this->create_permanent_ban(
 			$ip,
 			'Request handling escalated this IP address to a permanent ban after repeated requests during an active temporary ban.',
 			'request_handling',
@@ -199,11 +209,11 @@ final class TemporaryBanCreator {
 			return false;
 		}
 
-		if ( $this->ban_store->is_banned( $ip ) ) {
+		if ( $this->ban_repository->is_banned( $ip ) ) {
 			return false;
 		}
 
-		$this->ban_store->create_ban(
+		$this->create_permanent_ban(
 			$ip,
 			'Request handling escalated this IP address to a permanent ban after repeated temporary bans.',
 			'request_handling',
@@ -218,5 +228,33 @@ final class TemporaryBanCreator {
 		);
 
 		return true;
+	}
+	private function create_permanent_ban( string $ip, string $reason, string $source, array $context ): bool {
+		$geo           = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$evidence_json = $context ? (string) wp_json_encode( $context ) : '';
+		$inserted      = $this->ban_repository->insert( new PermanentBan( $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), $source, $reason, $this->request_context->current_url(), $this->request_context->current_user_agent(), $evidence_json ) );
+		if ( $inserted ) {
+			$this->record_incident(
+				'permanent_ban_created',
+				$ip,
+				'',
+				array(
+					'details' => array_merge(
+						array(
+							'reason' => $reason,
+							'source' => $source,
+						),
+						$context
+					),
+				)
+			);
+		}
+		return $inserted;
+	}
+
+	private function record_incident( string $incident_type, string $ip, string $username = '', array $extra = array() ): void {
+		$details = isset( $extra['details'] ) && is_array( $extra['details'] ) ? $extra['details'] : array();
+		$geo     = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->security_incidents->insert( new SecurityIncident( $incident_type, $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), (string) ( $details['request_type'] ?? '' ), (string) ( $details['method'] ?? $this->request_context->current_method() ), isset( $extra['lockout_expires_at'] ) ? (string) $extra['lockout_expires_at'] : null, SecurityIncident::build_summary( $incident_type, $details ), $this->request_context->current_url(), $this->request_context->current_user_agent(), $details ? (string) wp_json_encode( $details ) : '' ) );
 	}
 }

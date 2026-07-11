@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Logging;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -33,6 +33,26 @@ final readonly class SecurityIncident {
 		$this->request_uri        = $request_uri;
 		$this->user_agent         = $user_agent;
 		$this->evidence_json      = $evidence_json;
+	}
+
+	public static function build_summary( string $incident_type, array $details ): string {
+		if ( 'request_rate_limited' === $incident_type ) {
+			return sprintf( '%d hits in %d seconds', (int) ( $details['hit_count'] ?? 0 ), (int) ( $details['rate_limit_window_seconds'] ?? ( $details['window_seconds'] ?? 0 ) ) );
+		}
+
+		if ( 'request_temporary_block_created' === $incident_type ) {
+			return 'Temporary block created';
+		}
+
+		if ( 'request_temporarily_blocked' === $incident_type ) {
+			return 'Request denied by active temporary ban';
+		}
+
+		if ( 'permanent_ban_created' === $incident_type ) {
+			return (string) ( $details['reason'] ?? 'Permanent ban created' );
+		}
+
+		return str_starts_with( $incident_type, 'captcha_' ) ? str_replace( '_', ' ', $incident_type ) : '';
 	}
 
 	/**

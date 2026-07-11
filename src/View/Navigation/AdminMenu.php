@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Assets\AssetVersion;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Navigation\AdminMenuRegistrar;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\DashboardPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\PermanentBansPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\PoliciesPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\RequestLogPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\SecurityIncidentsPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\SettingsPage;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages\TemporaryBansPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Assets\AssetVersion;
+use VictorWitkamp\OpenWPSecurity\Core\View\Navigation\AdminMenuRegistrar;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\DashboardPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\PermanentBansPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\PoliciesPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\RequestLogPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\SecurityIncidentsPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\SettingsPage;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Pages\TemporaryBansPage;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;

@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation\AdminMenu;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Reporting\RequestHandlingActionDescriber;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Reports\RequestHandlingPolicySummary;
 use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -18,10 +18,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class PoliciesPage extends AbstractAdminPage {
 	private Settings $settings;
-	private RequestHandlingCatalog $request_handling_catalog;
-	private RequestHandlingActionDescriber $request_handling_action_describer;
+	private EndpointCatalog $request_handling_catalog;
+	private RequestHandlingPolicySummary $request_handling_action_describer;
 
-	public function __construct( Settings $settings, RequestHandlingCatalog $request_handling_catalog, RequestHandlingActionDescriber $request_handling_action_describer, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( Settings $settings, EndpointCatalog $request_handling_catalog, RequestHandlingPolicySummary $request_handling_action_describer, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->settings                          = $settings;
 		$this->request_handling_catalog          = $request_handling_catalog;

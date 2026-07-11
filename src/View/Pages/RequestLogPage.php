@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Pages;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Pages;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Pages\AbstractAdminPage;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\CountryDistributionPanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\FilterFormRenderer;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Presentation\RecordTablePanel;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\ReportPeriod;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation\AdminMenu;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Requests\RequestLogFilterInput;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\Reports\RequestLogReport;
+use VictorWitkamp\OpenWPSecurity\Core\View\Pages\AbstractAdminPage;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\CountryDistributionPanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\FilterFormRenderer;
+use VictorWitkamp\OpenWPSecurity\Core\View\Presentation\RecordTablePanel;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\ReportPeriod;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Filters\RequestLogFilter;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Reports\RequestLogReport;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -23,12 +23,12 @@ final class RequestLogPage extends AbstractAdminPage {
 	private const PAGE_SLUG = 'openwpsecurity-firewall-request-log';
 
 	private RequestLogReport $request_log_report;
-	private RequestLogFilterInput $request_log_filter_input;
+	private RequestLogFilter $request_log_filter_input;
 	private CountryDistributionPanel $country_distribution_panel;
 	private FilterFormRenderer $filter_form_renderer;
 	private RecordTablePanel $record_table_panel;
 
-	public function __construct( RequestLogReport $request_log_report, RequestLogFilterInput $request_log_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
+	public function __construct( RequestLogReport $request_log_report, RequestLogFilter $request_log_filter_input, CountryDistributionPanel $country_distribution_panel, FilterFormRenderer $filter_form_renderer, RecordTablePanel $record_table_panel, ReportPeriod $report_period, EventReportFormatter $event_report_formatter ) {
 		parent::__construct( $report_period, $event_report_formatter, AdminMenu::page_tabs() );
 		$this->request_log_report         = $request_log_report;
 		$this->request_log_filter_input   = $request_log_filter_input;

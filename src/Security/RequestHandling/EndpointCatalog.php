@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class RequestHandlingCatalog {
+final class EndpointCatalog {
 	public function endpoint_setting_fields(): array {
 		return array(
 			'rate_limit_enabled',

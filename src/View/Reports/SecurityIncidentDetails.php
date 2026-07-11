@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Admin\Reporting;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Reports;
 
-use VictorWitkamp\OpenWPSecurity\Core\Admin\Reporting\EventReportFormatter;
+use VictorWitkamp\OpenWPSecurity\Core\View\Reporting\EventReportFormatter;
 
-final class SecurityIncidentDetailsFormatter {
+final class SecurityIncidentDetails {
 	private EventReportFormatter $event_report_formatter;
 
 	public function __construct( EventReportFormatter $event_report_formatter ) {

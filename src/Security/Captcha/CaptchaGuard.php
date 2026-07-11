@@ -7,11 +7,13 @@ namespace VictorWitkamp\OpenWPSecurity\Firewall\Security\Captcha;
 use VictorWitkamp\OpenWPSecurity\Core\Http\RequestContext;
 use VictorWitkamp\OpenWPSecurity\Core\Http\Response\RequestDenialResponder;
 use VictorWitkamp\OpenWPSecurity\Core\Http\Response\ResponseDispatcher;
+use VictorWitkamp\OpenWPSecurity\Core\Location\GeoIpLookup;
 use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\EventLogger;
 use VictorWitkamp\OpenWPSecurity\Firewall\Runtime\TransientKeyBuilder;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\RequestHandlingCatalog;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestHandling\EndpointCatalog;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanCreator;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncident;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncidentRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,30 +23,33 @@ final class CaptchaGuard {
 	private const CAPTCHA_COOKIE = 'openwpsecurity_firewall_pass';
 
 	private Settings $settings;
-	private EventLogger $event_logger;
+	private GeoIpLookup $geo_ip_lookup;
+	private SecurityIncidentRepository $security_incidents;
 	private RequestDenialResponder $denial_responder;
 	private ResponseDispatcher $response_dispatcher;
 	private RequestContext $request_context;
 	private TransientKeyBuilder $transient_key_builder;
 	private CaptchaFailureStore $captcha_failure_store;
 	private CaptchaChallengeStore $captcha_challenge_store;
-	private RequestHandlingCatalog $request_handling_catalog;
+	private EndpointCatalog $request_handling_catalog;
 	private TemporaryBanCreator $temporary_ban_creator;
 
 	public function __construct(
 		Settings $settings,
-		EventLogger $event_logger,
+		GeoIpLookup $geo_ip_lookup,
+		SecurityIncidentRepository $security_incidents,
 		RequestDenialResponder $denial_responder,
 		ResponseDispatcher $response_dispatcher,
 		RequestContext $request_context,
 		TransientKeyBuilder $transient_key_builder,
 		CaptchaFailureStore $captcha_failure_store,
 		CaptchaChallengeStore $captcha_challenge_store,
-		RequestHandlingCatalog $request_handling_catalog,
+		EndpointCatalog $request_handling_catalog,
 		TemporaryBanCreator $temporary_ban_creator
 	) {
 		$this->settings                 = $settings;
-		$this->event_logger             = $event_logger;
+		$this->geo_ip_lookup            = $geo_ip_lookup;
+		$this->security_incidents       = $security_incidents;
 		$this->denial_responder         = $denial_responder;
 		$this->response_dispatcher      = $response_dispatcher;
 		$this->request_context          = $request_context;
@@ -57,7 +62,7 @@ final class CaptchaGuard {
 
 	public function respond_to_rate_limited_request( string $ip, string $request_type, int $hit_count, int $rate_limit_threshold, int $rate_limit_window_seconds ): void {
 		if ( ! $this->request_handling_catalog->supports_captcha( $request_type ) || ! $this->is_enabled() ) {
-			$this->event_logger->log(
+			$this->record_incident(
 				'request_rate_limited',
 				$ip,
 				'',
@@ -98,7 +103,7 @@ final class CaptchaGuard {
 		$challenge_state        = $this->captcha_challenge_store->record( $ip, $request_type, $rate_limit_window_seconds );
 		$create_temporary_block = $this->should_create_temporary_block_after_challenges( $challenge_state['count'], $challenge_threshold );
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'request_rate_limited',
 			$ip,
 			'',
@@ -146,7 +151,7 @@ final class CaptchaGuard {
 			);
 		}
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'captcha_required',
 			$ip,
 			'',
@@ -246,7 +251,7 @@ final class CaptchaGuard {
 		if ( ! is_array( $data ) || empty( $data['ip'] ) || (string) $data['ip'] !== $ip || ! hash_equals( (string) $data['answer'], $answer ) ) {
 			$failure_state = $this->captcha_failure_store->record( $ip, (int) $settings['captcha_failure_window_minutes'] );
 
-			$this->event_logger->log(
+			$this->record_incident(
 				'captcha_failed',
 				$ip,
 				'',
@@ -307,7 +312,7 @@ final class CaptchaGuard {
 		$this->captcha_challenge_store->clear( $ip, $request_type );
 		$this->set_pass_cookie( $ip );
 
-		$this->event_logger->log(
+		$this->record_incident(
 			'captcha_passed',
 			$ip,
 			'',
@@ -393,5 +398,10 @@ final class CaptchaGuard {
 
 	private function should_create_temporary_block_after_challenges( int $challenge_count, int $challenge_threshold ): bool {
 		return $challenge_threshold > 0 && $challenge_count >= $challenge_threshold;
+	}
+	private function record_incident( string $incident_type, string $ip, string $username = '', array $extra = array() ): void {
+		$details = isset( $extra['details'] ) && is_array( $extra['details'] ) ? $extra['details'] : array();
+		$geo     = $this->geo_ip_lookup->lookup( $ip, ! empty( $this->settings->get()['enable_remote_geoip'] ) );
+		$this->security_incidents->insert( new SecurityIncident( $incident_type, $ip, (string) ( $geo['country_code'] ?? '' ), (string) ( $geo['country_name'] ?? '' ), (string) ( $details['request_type'] ?? '' ), (string) ( $details['method'] ?? $this->request_context->current_method() ), isset( $extra['lockout_expires_at'] ) ? (string) $extra['lockout_expires_at'] : null, SecurityIncident::build_summary( $incident_type, $details ), $this->request_context->current_url(), $this->request_context->current_user_agent(), $details ? (string) wp_json_encode( $details ) : '' ) );
 	}
 }

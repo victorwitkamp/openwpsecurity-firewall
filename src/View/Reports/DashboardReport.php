@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace VictorWitkamp\OpenWPSecurity\Firewall\Logging\Reports;
+namespace VictorWitkamp\OpenWPSecurity\Firewall\View\Reports;
 
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Logging\RequestLogRepository;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\SecurityIncidentRepository;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncidentRepository;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -15,12 +15,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class DashboardReport {
 	private RequestLogRepository $request_logs;
 	private SecurityIncidentRepository $security_incidents;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 
-	public function __construct( RequestLogRepository $request_logs, SecurityIncidentRepository $security_incidents, PermanentBanStore $ban_store ) {
+	public function __construct( RequestLogRepository $request_logs, SecurityIncidentRepository $security_incidents, PermanentBanRepository $ban_repository ) {
 		$this->request_logs       = $request_logs;
 		$this->security_incidents = $security_incidents;
-		$this->ban_store          = $ban_store;
+		$this->ban_repository     = $ban_repository;
 	}
 
 	public function summary( int $period_seconds ): array {
@@ -29,7 +29,7 @@ final class DashboardReport {
 		$since          = gmdate( 'Y-m-d H:i:s', time() - $period_seconds );
 		$request_table  = $this->request_logs->name();
 		$incident_table = $this->security_incidents->name();
-		$permanent_bans = $this->ban_store->count_since( $period_seconds );
+		$permanent_bans = $this->ban_repository->count_since( $period_seconds );
 
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name is generated internally from $wpdb->prefix.
 		$request_row  = $wpdb->get_row(

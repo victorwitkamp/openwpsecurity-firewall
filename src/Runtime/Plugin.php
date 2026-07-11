@@ -6,13 +6,13 @@ namespace VictorWitkamp\OpenWPSecurity\Firewall\Runtime;
 
 use VictorWitkamp\OpenWPSecurity\Core\Runtime\PluginLifecycle;
 use VictorWitkamp\OpenWPSecurity\Core\Database\CreatedAtRetention;
-use VictorWitkamp\OpenWPSecurity\Firewall\Admin\Navigation\AdminMenu;
+use VictorWitkamp\OpenWPSecurity\Firewall\View\Navigation\AdminMenu;
 use VictorWitkamp\OpenWPSecurity\Firewall\Configuration\Settings;
 use VictorWitkamp\OpenWPSecurity\Firewall\Logging\RequestLogRepository;
-use VictorWitkamp\OpenWPSecurity\Firewall\Logging\SecurityIncidentRepository;
-use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\PermanentBanStore;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Incidents\SecurityIncidentRepository;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\PermanentBanRepository;
 use VictorWitkamp\OpenWPSecurity\Core\Security\Ban\TemporaryBanCleanup;
-use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanCounterStore;
+use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanCounterRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\Ban\TemporaryBanRepository;
 use VictorWitkamp\OpenWPSecurity\Firewall\Security\RequestGuard;
 
@@ -25,9 +25,9 @@ final class Plugin implements PluginLifecycle {
 	private RequestLogRepository $request_logs;
 	private SecurityIncidentRepository $security_incidents;
 	private CreatedAtRetention $retention;
-	private PermanentBanStore $ban_store;
+	private PermanentBanRepository $ban_repository;
 	private TemporaryBanRepository $temporary_ban_repository;
-	private TemporaryBanCounterStore $temporary_ban_counter_store;
+	private TemporaryBanCounterRepository $temporary_ban_counter_store;
 	private TemporaryBanCleanup $temporary_ban_cleanup;
 	private RequestGuard $request_guard;
 	private AdminMenu $admin_menu;
@@ -38,9 +38,9 @@ final class Plugin implements PluginLifecycle {
 		RequestLogRepository $request_logs,
 		SecurityIncidentRepository $security_incidents,
 		CreatedAtRetention $retention,
-		PermanentBanStore $ban_store,
+		PermanentBanRepository $ban_repository,
 		TemporaryBanRepository $temporary_ban_repository,
-		TemporaryBanCounterStore $temporary_ban_counter_store,
+		TemporaryBanCounterRepository $temporary_ban_counter_store,
 		TemporaryBanCleanup $temporary_ban_cleanup,
 		RequestGuard $request_guard,
 		AdminMenu $admin_menu
@@ -49,7 +49,7 @@ final class Plugin implements PluginLifecycle {
 		$this->request_logs                = $request_logs;
 		$this->security_incidents          = $security_incidents;
 		$this->retention                   = $retention;
-		$this->ban_store                   = $ban_store;
+		$this->ban_repository              = $ban_repository;
 		$this->temporary_ban_repository    = $temporary_ban_repository;
 		$this->temporary_ban_counter_store = $temporary_ban_counter_store;
 		$this->temporary_ban_cleanup       = $temporary_ban_cleanup;
@@ -87,7 +87,7 @@ final class Plugin implements PluginLifecycle {
 
 	private function prepare_storage(): void {
 		$this->settings->ensure_defaults();
-		$this->ban_store->ensure_storage();
+		$this->ban_repository->maybe_upgrade_schema();
 		$this->temporary_ban_repository->maybe_upgrade_schema();
 		$this->temporary_ban_counter_store->maybe_upgrade_schema();
 		$this->request_logs->maybe_upgrade_schema();

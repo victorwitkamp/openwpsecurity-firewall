@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class RequestHandlingResolver {
 	private Settings $settings;
-	private RequestHandlingCatalog $request_handling_catalog;
+	private EndpointCatalog $request_handling_catalog;
 
-	public function __construct( Settings $settings, RequestHandlingCatalog $request_handling_catalog ) {
+	public function __construct( Settings $settings, EndpointCatalog $request_handling_catalog ) {
 		$this->settings                 = $settings;
 		$this->request_handling_catalog = $request_handling_catalog;
 	}
